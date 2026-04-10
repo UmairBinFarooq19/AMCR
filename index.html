@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>AMCR Lab Portal — IIT Jammu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css"/>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml"/>
+  <!-- jsPDF for client-side PDF generation — no backend needed -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<!-- ══════════════ HEADER ══════════════ -->
+<header class="header">
+  <div class="header-top">
+    <div class="logo-wrap">
+      <svg class="hdr-logo" viewBox="0 0 44 44" fill="none">
+        <circle cx="22" cy="22" r="22" fill="#fff"/>
+        <circle cx="22" cy="22" r="14" fill="none" stroke="#1a56a8" stroke-width="2.2"/>
+        <circle cx="22" cy="22" r="7"  fill="none" stroke="#1a56a8" stroke-width="1.6"/>
+        <circle cx="22" cy="22" r="2.5" fill="#1a56a8"/>
+        <line x1="22" y1="8"  x2="22" y2="15" stroke="#1a56a8" stroke-width="1.8"/>
+        <line x1="22" y1="29" x2="22" y2="36" stroke="#1a56a8" stroke-width="1.8"/>
+        <line x1="8"  y1="22" x2="15" y2="22" stroke="#1a56a8" stroke-width="1.8"/>
+        <line x1="29" y1="22" x2="36" y2="22" stroke="#1a56a8" stroke-width="1.8"/>
+      </svg>
+    </div>
+    <div class="header-titles">
+      <h1>AMCR Lab — Booking &amp; Fabrication Portal</h1>
+      <p>Antenna &amp; Microwave Circuit Research Lab &nbsp;·&nbsp; IIT Jammu &nbsp;·&nbsp; Room 11AC2014</p>
+    </div>
+    <div id="user-chip" class="user-chip" style="display:none">
+      <span class="user-avatar" id="user-initials">U</span>
+      <span id="user-name-tag">User</span>
+      <button onclick="logout()" class="signout-btn">sign out</button>
+    </div>
+  </div>
+  <nav class="header-nav" id="main-nav">
+    <button class="nav-btn active" onclick="showPage('home')">Home</button>
+    <button class="nav-btn" onclick="showPage('chamber')">📡 Book Chamber</button>
+    <button class="nav-btn" onclick="showPage('fabrication')">🔬 Fabrication</button>
+    <button class="nav-btn" onclick="showPage('inventory')">📦 Inventory</button>
+    <button class="nav-btn" onclick="showPage('my-requests')">My Requests</button>
+    <button class="nav-btn" id="nav-admin" style="display:none" onclick="showPage('admin')">⚙ Supervisor</button>
+  </nav>
+</header>
+
+<!-- ══════════════ HOME ══════════════ -->
+<main id="page-home" class="page active">
+  <div id="login-section" class="login-wrap">
+    <div class="login-card">
+      <div class="login-logo">
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="32" fill="#e8f0fb"/>
+          <circle cx="32" cy="32" r="18" fill="none" stroke="#1a56a8" stroke-width="2.5"/>
+          <circle cx="32" cy="32" r="9"  fill="none" stroke="#1a56a8" stroke-width="1.8"/>
+          <circle cx="32" cy="32" r="3.5" fill="#1a56a8"/>
+        </svg>
+        <h2>AMCR Lab Portal</h2>
+        <p>Sign in with your IIT Jammu credentials</p>
+      </div>
+      <div class="form-group">
+        <label>Student / Faculty ID</label>
+        <input type="text" id="login-id" placeholder="e.g. 2021UEE0012"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/>
+      </div>
+      <div class="form-group">
+        <label>Role</label>
+        <select id="login-role">
+          <option value="student">Student / Research Scholar</option>
+          <option value="faculty">Faculty / Supervisor</option>
+        </select>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="doLogin()">Sign In to Portal</button>
+      <p class="login-hint">Contact lab admin: <a href="mailto:amcr@iitjammu.ac.in">amcr@iitjammu.ac.in</a></p>
+    </div>
+  </div>
+
+  <div id="dashboard-section" style="display:none">
+    <div class="section-head">Welcome back, <span id="dash-name">User</span> 👋</div>
+    <div class="section-sub">AMCR Lab portal — book the anechoic chamber or request fabrication materials.</div>
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-val">3</div><div class="stat-lbl">My Bookings</div></div>
+      <div class="stat-box"><div class="stat-val warn">1</div><div class="stat-lbl">Pending Approval</div></div>
+      <div class="stat-box"><div class="stat-val">12h</div><div class="stat-lbl">Hours Used</div></div>
+      <div class="stat-box"><div class="stat-val ok">✓</div><div class="stat-lbl">Chamber Status</div></div>
+    </div>
+    <div class="two-col">
+      <div class="card dash-action" onclick="showPage('chamber')">
+        <div class="da-icon" style="background:#e8f0fb">📡</div>
+        <div class="da-title">Book Anechoic Chamber</div>
+        <div class="da-sub">Radiation pattern, S-parameters, far-field measurements</div>
+        <span class="btn btn-primary btn-sm" style="margin-top:12px">Book Now ↗</span>
+      </div>
+      <div class="card dash-action" onclick="showPage('fabrication')">
+        <div class="da-icon" style="background:#fdf3e7">🔬</div>
+        <div class="da-title">Fabrication Request</div>
+        <div class="da-sub">PCB chemicals, substrates, photolithography, spincoater</div>
+        <span class="btn btn-orange btn-sm" style="margin-top:12px">Request ↗</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon icon-green">🗓️</div>Chamber Schedule — This Week</div>
+      <div class="schedule-grid">
+        <div class="sg-h"></div>
+        <div class="sg-h">Mon</div><div class="sg-h">Tue</div><div class="sg-h">Wed</div><div class="sg-h">Thu</div><div class="sg-h">Fri</div>
+        <div class="sg-t">9–11 AM</div>
+        <div class="sg-c booked">Booked</div><div class="sg-c free">Free</div><div class="sg-c booked">Booked</div><div class="sg-c free">Free</div><div class="sg-c pending">Pending</div>
+        <div class="sg-t">11–1 PM</div>
+        <div class="sg-c free">Free</div><div class="sg-c booked">Booked</div><div class="sg-c free">Free</div><div class="sg-c booked">Booked</div><div class="sg-c free">Free</div>
+        <div class="sg-t">2–4 PM</div>
+        <div class="sg-c free">Free</div><div class="sg-c free">Free</div><div class="sg-c booked">Booked</div><div class="sg-c free">Free</div><div class="sg-c free">Free</div>
+      </div>
+      <div class="sched-legend"><span class="leg ok">■ Booked</span><span class="leg warn">■ Pending</span><span class="leg muted">■ Free</span></div>
+    </div>
+  </div>
+</main>
+
+<!-- ══════════════ CHAMBER BOOKING ══════════════ -->
+<main id="page-chamber" class="page">
+  <div class="section-head">📡 Anechoic Chamber Booking</div>
+  <div class="section-sub">Permission Request Form — Use of Anechoic Chamber for Measurement (9:00 AM – 5:00 PM, Mon–Sat)</div>
+  <div class="step-bar">
+    <div class="step"><div class="step-circle active" id="csc1">1</div><span class="step-label active">Details</span></div>
+    <div class="step-line" id="csl1"></div>
+    <div class="step"><div class="step-circle todo" id="csc2">2</div><span class="step-label">Equipment</span></div>
+    <div class="step-line" id="csl2"></div>
+    <div class="step"><div class="step-circle todo" id="csc3">3</div><span class="step-label">Review</span></div>
+    <div class="step-line" id="csl3"></div>
+    <div class="step"><div class="step-circle todo" id="csc4">4</div><span class="step-label">Confirm</span></div>
+  </div>
+
+  <div id="cstep1">
+    <div class="card">
+      <div class="card-title"><div class="icon icon-blue">📝</div>Applicant Information</div>
+      <div class="form-row">
+        <div class="form-group"><label>Full Name *</label><input id="c-name" type="text" placeholder="Umair Bin Farooq"/></div>
+        <div class="form-group"><label>Department *</label><input id="c-dept" type="text" placeholder="ECE"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Email Address *</label><input id="c-email" type="email" placeholder="2021uee0012@iitjammu.ac.in"/></div>
+        <div class="form-group"><label>Phone Number</label><input id="c-phone" type="text" placeholder="9541102527"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Start Date &amp; Time *</label><input id="c-start" type="datetime-local"/></div>
+        <div class="form-group"><label>End Date &amp; Time *</label><input id="c-end" type="datetime-local"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Measurement Attempt</label>
+          <select id="c-attempt"><option>1st</option><option>2nd</option><option>3rd</option><option>4th+</option></select>
+        </div>
+        <div class="form-group"><label>Specify Reason (if repeated)</label><input id="c-reason" type="text" placeholder="Design revision, connector issue…"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Supervisor / Approving Faculty *</label>
+          <select id="c-supervisor">
+            <option value="">Select supervisor</option>
+            <option value="ks">Dr. Kushmanda Saurav (Asst. Prof., EE — AMCR Lab Head)</option>
+            <option value="ar">Dr. Archana Rajput (Asst. Prof., EE)</option>
+            <option value="av">Mr. Ashutosh Verma (Lab Incharge)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Accompanied Person (if any)</label><input id="c-accompany" type="text" placeholder="Nil"/></div>
+      </div>
+      <div class="form-group"><label>Research Title *</label><input id="c-title" type="text" placeholder="e.g. Back-to-Back Validation of SIW Structure with Microstrip Taper for X-Band"/></div>
+      <div class="form-group">
+        <label>Description of Use — purpose &amp; specific tests (AI equipment suggestions enabled)</label>
+        <textarea id="c-desc" rows="3" placeholder="e.g. Radiation pattern and gain measurement of X-band SIW horn prototype at 10 GHz using VNA…" oninput="chamberAI()"></textarea>
+        <div id="c-ai-box"></div>
+      </div>
+    </div>
+    <div class="step-actions"><div></div><button class="btn btn-primary" onclick="chamberStep(2)">Next: Equipment →</button></div>
+  </div>
+
+  <div id="cstep2" style="display:none">
+    <div class="card">
+      <div class="card-title"><div class="icon icon-orange">🔧</div>Equipment / Antennas / Connectors / Cables</div>
+      <p class="card-sub">Select items from the AMCR inventory. AI-recommended items are pre-highlighted based on your description.</p>
+      <div class="equipment-grid" id="c-eq-grid"></div>
+      <div class="form-group" style="margin-top:14px">
+        <label>Additional Notes on Equipment / Cables</label>
+        <textarea id="c-eq-notes" rows="2" placeholder="Special cable lengths, custom connectors, fixture requirements…"></textarea>
+      </div>
+    </div>
+    <div class="step-actions">
+      <button class="btn btn-outline" onclick="chamberStep(1)">← Back</button>
+      <button class="btn btn-primary" onclick="chamberStep(3)">Next: Review →</button>
+    </div>
+  </div>
+
+  <div id="cstep3" style="display:none">
+    <div class="card">
+      <div class="card-title"><div class="icon icon-green">📋</div>Review Your Request</div>
+      <div id="c-review"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon icon-blue">📜</div>Terms of Use</div>
+      <ul class="terms-list">
+        <li>I am aware of the measurement process and have discussed it with my supervisor.</li>
+        <li>No eatables or shoes allowed inside the anechoic chamber.</li>
+        <li>I will adhere to all safety guidelines and protocols.</li>
+        <li>I will report any issues, damages, or malfunctions that may occur.</li>
+        <li>I will ensure all equipment is properly handled and returned in the same condition.</li>
+        <li>I agree to pay any fine or penalty for misconduct or mishandling of equipment.</li>
+      </ul>
+      <div class="agree-row"><input type="checkbox" id="c-agree"/><label for="c-agree">I have read and agree to the Terms of Use above</label></div>
+    </div>
+    <div class="step-actions">
+      <button class="btn btn-outline" onclick="chamberStep(2)">← Back</button>
+      <button class="btn btn-orange" onclick="submitChamber()">Submit &amp; Generate PDF ✓</button>
+    </div>
+  </div>
+
+  <div id="cstep4" style="display:none">
+    <div class="ticket">
+      <div class="ticket-top">
+        <div><div class="ticket-lbl">Booking Reference</div><div class="ticket-id" id="c-ref">AMCR-2026-0047</div></div>
+        <span class="ticket-status">⏳ Pending Approval</span>
+      </div>
+      <hr class="ticket-div"/>
+      <div class="ticket-row3">
+        <div><div class="ticket-lbl">Researcher</div><div class="ticket-val" id="ct-name">—</div></div>
+        <div><div class="ticket-lbl">Date</div><div class="ticket-val" id="ct-date">—</div></div>
+        <div><div class="ticket-lbl">Duration</div><div class="ticket-val" id="ct-dur">—</div></div>
+      </div>
+      <hr class="ticket-div"/>
+      <div class="ticket-row3">
+        <div><div class="ticket-lbl">Research Title</div><div class="ticket-val small" id="ct-title">—</div></div>
+        <div><div class="ticket-lbl">Supervisor</div><div class="ticket-val" id="ct-sup">—</div></div>
+        <div><div class="ticket-lbl">Attempt</div><div class="ticket-val" id="ct-att">—</div></div>
+      </div>
+    </div>
+    <div class="card info-banner" style="margin-top:14px">
+      <div class="ib-inner">
+        <div class="ib-icon">📧</div>
+        <div><div class="ib-title">Request submitted to supervisor</div><div class="ib-body">Your supervisor has been notified. Once approved, you'll receive an email confirmation. This request is also logged to the AMCR Lab shared Google Sheet.</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon icon-blue">📄</div>Download Permission Form PDF</div>
+      <p class="card-sub">This generates the official IIT Jammu permission request form — same format as the physical form, pre-filled with your details.</p>
+      <button class="btn btn-primary" onclick="generateChamberPDF()">⬇ Download Chamber Booking PDF</button>
+    </div>
+    <div class="step-actions">
+      <button class="btn btn-outline" onclick="showPage('my-requests')">View My Requests</button>
+      <button class="btn btn-primary" onclick="resetChamber()">New Booking</button>
+    </div>
+  </div>
+</main>
+
+<!-- ══════════════ FABRICATION ══════════════ -->
+<main id="page-fabrication" class="page">
+  <div class="section-head">🔬 Fabrication Request</div>
+  <div class="section-sub">Permission Request Form — Use of Consumables &amp; Equipment for PCB/RF Fabrication</div>
+  <div class="step-bar">
+    <div class="step"><div class="step-circle active" id="fsc1">1</div><span class="step-label active">Details</span></div>
+    <div class="step-line" id="fsl1"></div>
+    <div class="step"><div class="step-circle todo" id="fsc2">2</div><span class="step-label">Consumables</span></div>
+    <div class="step-line" id="fsl2"></div>
+    <div class="step"><div class="step-circle todo" id="fsc3">3</div><span class="step-label">Equipment</span></div>
+    <div class="step-line" id="fsl3"></div>
+    <div class="step"><div class="step-circle todo" id="fsc4">4</div><span class="step-label">Confirm</span></div>
+  </div>
+
+  <div id="fstep1">
+    <div class="card">
+      <div class="card-title"><div class="icon icon-blue">📝</div>Applicant Information</div>
+      <div class="form-row">
+        <div class="form-group"><label>Full Name *</label><input id="f-name" type="text"/></div>
+        <div class="form-group"><label>Department *</label><input id="f-dept" type="text" placeholder="ECE"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Email Address *</label><input id="f-email" type="email" placeholder="@iitjammu.ac.in"/></div>
+        <div class="form-group"><label>Phone Number</label><input id="f-phone" type="text"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Start Date &amp; Time *</label><input id="f-start" type="datetime-local"/></div>
+        <div class="form-group"><label>End Date &amp; Time *</label><input id="f-end" type="datetime-local"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Other Person Involved (if any)</label><input id="f-other" type="text" placeholder="Nil"/></div>
+        <div class="form-group"><label>Fabricated Same Design Before?</label>
+          <select id="f-prev"><option value="No">No</option><option value="Yes">Yes — revision</option><option value="Yes — different">Yes — different design</option></select>
+        </div>
+      </div>
+      <div class="form-group"><label>Supervisor / Approving Faculty *</label>
+        <select id="f-supervisor">
+          <option value="">Select supervisor</option>
+          <option value="ks">Dr. Kushmanda Saurav (Asst. Prof., EE — AMCR Lab Head)</option>
+          <option value="ar">Dr. Archana Rajput (Asst. Prof., EE)</option>
+          <option value="av">Mr. Ashutosh Verma (Lab Incharge)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Describe the design/process (AI will suggest consumables &amp; equipment)</label>
+        <textarea id="f-desc" rows="3" placeholder="e.g. Fabricating Rogers 6880 substrate microstrip patch antenna using photolithography process for X-band operation at 10 GHz…" oninput="fabAI()"></textarea>
+        <div id="f-ai-box"></div>
+      </div>
+    </div>
+    <div class="step-actions"><div></div><button class="btn btn-primary" onclick="fabStep(2)">Next: Consumables →</button></div>
+  </div>
+
+  <div id="fstep2" style="display:none">
+    <div class="card">
+      <div class="card-title"><div class="icon icon-orange">🧪</div>Consumables Required</div>
+      <p class="card-sub">Select consumables from inventory. Specify quantity and specification (substrate: cross-section, thickness, permittivity; connectors: model number).</p>
+      <div id="consumables-rows">
+        <div class="consumable-row" id="crow-0">
+          <div class="crow-num">1</div>
+          <div class="form-group flex1"><label>Name of Consumable</label><input class="crow-name" type="text" placeholder="e.g. Rogers RO6880 Substrate"/></div>
+          <div class="form-group" style="width:90px"><label>Qty</label><input class="crow-qty" type="number" min="1" value="1"/></div>
+          <div class="form-group flex1"><label>Specification</label><input class="crow-spec" type="text" placeholder="e.g. 420×620 mm, 0.787mm, εr=2.2"/></div>
+          <div class="form-group flex1"><label>Remarks</label><input class="crow-rem" type="text" placeholder="Optional"/></div>
+          <button class="crow-del" onclick="removeCRow(0)" title="Remove">✕</button>
+        </div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="addConsumableRow()" style="margin-top:8px">+ Add Consumable</button>
+      <div style="margin-top:16px">
+        <p class="card-sub" style="margin:0 0 8px">Or select from AMCR inventory:</p>
+        <div class="equipment-grid" id="f-cons-grid"></div>
+      </div>
+    </div>
+    <div class="step-actions">
+      <button class="btn btn-outline" onclick="fabStep(1)">← Back</button>
+      <button class="btn btn-primary" onclick="fabStep(3)">Next: Equipment →</button>
+    </div>
+  </div>
+
+  <div id="fstep3" style="display:none">
+    <div class="card">
+      <div class="card-title"><div class="icon icon-blue">⚙️</div>Equipment Required / Fabrication Method</div>
+      <div id="equipment-rows">
+        <div class="consumable-row" id="erow-0">
+          <div class="crow-num">1</div>
+          <div class="form-group flex1"><label>Name of Equipment</label><input class="erow-name" type="text" placeholder="e.g. Photoplotter / UV Exposure Unit"/></div>
+          <div class="form-group flex1"><label>Specification</label><input class="erow-spec" type="text" placeholder="Model, settings…"/></div>
+          <div class="form-group flex1"><label>Remarks</label><input class="erow-rem" type="text" placeholder="Optional"/></div>
+          <button class="crow-del" onclick="removeERow(0)" title="Remove">✕</button>
+        </div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="addEquipmentRow()" style="margin-top:8px">+ Add Equipment</button>
+      <div style="margin-top:16px">
+        <p class="card-sub" style="margin:0 0 8px">Quick-add from lab equipment:</p>
+        <div class="equipment-grid" id="f-eq-grid"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon icon-green">📜</div>Declaration</div>
+      <p style="font-size:13px;color:var(--gray700);line-height:1.8">I declare that all requested items and processes will be used solely for RF design fabrication as described above. I agree to follow all lab protocols and ensure proper handling of materials and equipment.</p>
+      <div class="agree-row" style="margin-top:10px"><input type="checkbox" id="f-agree"/><label for="f-agree">I confirm the declaration above</label></div>
+    </div>
+    <div class="step-actions">
+      <button class="btn btn-outline" onclick="fabStep(2)">← Back</button>
+      <button class="btn btn-orange" onclick="submitFab()">Submit &amp; Generate PDF ✓</button>
+    </div>
+  </div>
+
+  <div id="fstep4" style="display:none">
+    <div class="ticket" style="background:linear-gradient(135deg,#7c3a0d,#e67e22,#f39c12)">
+      <div class="ticket-top">
+        <div><div class="ticket-lbl">Fabrication Reference</div><div class="ticket-id" id="f-ref">FAB-2026-0012</div></div>
+        <span class="ticket-status">⏳ Pending Approval</span>
+      </div>
+      <hr class="ticket-div"/>
+      <div class="ticket-row3">
+        <div><div class="ticket-lbl">Researcher</div><div class="ticket-val" id="ft-name">—</div></div>
+        <div><div class="ticket-lbl">Date</div><div class="ticket-val" id="ft-date">—</div></div>
+        <div><div class="ticket-lbl">Supervisor</div><div class="ticket-val" id="ft-sup">—</div></div>
+      </div>
+    </div>
+    <div class="card info-banner" style="margin-top:14px">
+      <div class="ib-inner"><div class="ib-icon">📧</div><div><div class="ib-title">Fabrication request submitted!</div><div class="ib-body">Your supervisor has been notified. Inventory items will be reserved upon approval. Request logged to the AMCR Lab Google Sheet.</div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="icon icon-orange">📄</div>Download Fabrication Permission PDF</div>
+      <p class="card-sub">Official IIT Jammu fabrication permission form, pre-filled with your details.</p>
+      <button class="btn btn-orange" onclick="generateFabPDF()">⬇ Download Fabrication PDF</button>
+    </div>
+    <div class="step-actions">
+      <button class="btn btn-outline" onclick="showPage('my-requests')">View My Requests</button>
+      <button class="btn btn-primary" onclick="resetFab()">New Request</button>
+    </div>
+  </div>
+</main>
+
+<!-- ══════════════ INVENTORY ══════════════ -->
+<main id="page-inventory" class="page">
+  <div class="section-head">📦 Lab Inventory</div>
+  <div class="section-sub">Complete list of AMCR Lab equipment, antennas, connectors, and fabrication consumables.</div>
+  <div class="tab-row">
+    <button class="tab active" onclick="invTab('chamber',this)">📡 Chamber Equipment</button>
+    <button class="tab" onclick="invTab('consumables',this)">🧪 Consumables</button>
+    <button class="tab" onclick="invTab('fab-eq',this)">⚙️ Fab Equipment</button>
+  </div>
+  <div id="inv-content"></div>
+</main>
+
+<!-- ══════════════ MY REQUESTS ══════════════ -->
+<main id="page-my-requests" class="page">
+  <div class="section-head">My Requests</div>
+  <div class="section-sub">All your chamber bookings and fabrication requests.</div>
+  <div class="tab-row">
+    <button class="tab active" onclick="myTab('all',this)">All</button>
+    <button class="tab" onclick="myTab('chamber',this)">Chamber</button>
+    <button class="tab" onclick="myTab('fab',this)">Fabrication</button>
+  </div>
+  <div id="my-list">
+    <div class="req-card approved" id="req-1">
+      <div class="req-top"><div><span class="badge badge-green">✓ Approved</span><span class="badge badge-blue" style="margin-left:6px">📡 Chamber</span><div class="req-title">Radiation Pattern — Microstrip Patch Antenna</div><div class="req-meta">AMCR-2026-0041 · Apr 8, 2026 · 10:00 AM – 12:00 PM · Dr. Kushmanda Saurav</div></div><button class="btn btn-outline btn-sm" onclick="downloadExistingPDF('chamber','AMCR-2026-0041','Radiation Pattern','2026-04-08','Umair Bin Farooq')">PDF</button></div>
+    </div>
+    <div class="req-card pending" id="req-2">
+      <div class="req-top"><div><span class="badge badge-orange">⏳ Pending</span><span class="badge badge-blue" style="margin-left:6px">📡 Chamber</span><div class="req-title" id="my-c-title">X-band SIW Measurement</div><div class="req-meta" id="my-c-meta">AMCR-2026-0047 · Awaiting supervisor approval</div></div><button class="btn btn-outline btn-sm" onclick="generateChamberPDF()">PDF</button></div>
+      <div class="warn-note">Awaiting supervisor review. Typical response: 2–4 hours during working hours.</div>
+    </div>
+    <div class="req-card approved" id="req-3">
+      <div class="req-top"><div><span class="badge badge-green">✓ Approved</span><span class="badge badge-orange" style="margin-left:6px">🔬 Fabrication</span><div class="req-title">Rogers RO4003C Microstrip — Photolithography</div><div class="req-meta">FAB-2026-0009 · Mar 22, 2026 · Dr. Archana Rajput</div></div><button class="btn btn-outline btn-sm" onclick="downloadExistingPDF('fab','FAB-2026-0009','Rogers Substrate Fab','2026-03-22','Umair Bin Farooq')">PDF</button></div>
+    </div>
+  </div>
+</main>
+
+<!-- ══════════════ ADMIN ══════════════ -->
+<main id="page-admin" class="page">
+  <div class="section-head">⚙ Supervisor Panel</div>
+  <div class="section-sub">Review and approve student chamber booking and fabrication requests. Approved requests trigger email confirmations.</div>
+  <div class="stats-grid">
+    <div class="stat-box"><div class="stat-val warn">3</div><div class="stat-lbl">Pending</div></div>
+    <div class="stat-box"><div class="stat-val">18</div><div class="stat-lbl">Approved This Month</div></div>
+    <div class="stat-box"><div class="stat-val">62</div><div class="stat-lbl">Total Requests</div></div>
+    <div class="stat-box"><div class="stat-val">11</div><div class="stat-lbl">Active Researchers</div></div>
+  </div>
+  <div class="tab-row">
+    <button class="tab active" onclick="adminTab('pending',this)">Pending (3)</button>
+    <button class="tab" onclick="adminTab('approved',this)">Approved</button>
+    <button class="tab" onclick="adminTab('sheet',this)">Google Sheet</button>
+  </div>
+  <div id="admin-content"></div>
+</main>
+
+<script src="data.js"></script>
+<script src="pdf.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
